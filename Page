@@ -1,0 +1,275 @@
+import { useState, useEffect } from 'react';
+
+export default function Home() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [step, setStep] = useState(1);
+  const [savedProjects, setSavedProjects] = useState([]);
+  const [selectedNiche, setSelectedNiche] = useState('default');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [darkMode, setDarkMode] = useState(false);
+  const [formData, setFormData] = useState({
+    nomeProjeto: '',
+    problemaResolvido: '',
+    publicoAlvo: '',
+    funcionalidades: '',
+    referenciasVisuais: '',
+    estiloVisual: '',
+    fontePrincipal: '',
+  });
+
+  useEffect(() => {
+    const localData = localStorage.getItem('savedProjects');
+    if (localData) {
+      setSavedProjects(JSON.parse(localData));
+    }
+    const storedTheme = localStorage.getItem('darkMode');
+    if (storedTheme === 'true') setDarkMode(true);
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('savedProjects', JSON.stringify(savedProjects));
+    localStorage.setItem('darkMode', darkMode);
+  }, [savedProjects, darkMode]);
+
+  const isAdmin = email === 'admin@promptforge.com';
+
+  const handleLogin = () => {
+    if (email && senha) {
+      setIsLoggedIn(true);
+      setIsSubscribed(email === 'admin@promptforge.com');
+    }
+  };
+
+  const handleSubscribe = () => {
+    alert('🔗 Redirecionando para checkout Stripe (simulado)');
+    setIsSubscribed(true);
+  };
+
+  const handleChange = (field, value) => {
+    setFormData({ ...formData, [field]: value });
+  };
+
+  const nextStep = () => setStep((s) => s + 1);
+  const prevStep = () => setStep((s) => s - 1);
+
+  const toggleTheme = () => setDarkMode(!darkMode);
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text);
+    alert('📋 Prompt copiado!');
+  };
+
+  const downloadPrompt = (project) => {
+    const blob = new Blob([project.prompt], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${project.nomeProjeto}.txt`;
+    link.click();
+  };
+
+  const downloadCSV = () => {
+    const csv = ["Nome do Projeto,Nicho,Prompt"];
+    savedProjects.forEach(p => {
+      const line = `${p.nomeProjeto},${p.niche},"${p.prompt.replace(/"/g, '""')}"`;
+      csv.push(line);
+    });
+    const blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'projetos.csv';
+    link.click();
+  };
+
+  const niches = {
+    default: (data) => `🧠 Prompt Estratégico\n\n🔹 Projeto: ${data.nomeProjeto}\n🔹 Problema resolvido: ${data.problemaResolvido}\n🔹 Público-alvo: ${data.publicoAlvo}\n🔹 Funcionalidades: ${data.funcionalidades}\n🔹 Visual: ${data.estiloVisual} com fonte ${data.fontePrincipal}\n🔹 Referência visual: ${data.referenciasVisuais}`,
+
+    barbearia: (data) => 
+      `Desenvolva um sistema de agendamento online para barbearias, com o nome ${data.nomeProjeto}.\n` +
+      `O sistema deve solucionar o problema: ${data.problemaResolvido}.\n` +
+      `Público-alvo: ${data.publicoAlvo}.\n` +
+      `Funcionalidades principais: ${data.funcionalidades}.\n` +
+      `Visual: estilo ${data.estiloVisual} com a fonte ${data.fontePrincipal}.\n` +
+      `Referência visual: ${data.referenciasVisuais}.`,
+
+    clinica: (data) => 
+      `Crie um painel de marcações online para clínicas de estética com o nome ${data.nomeProjeto}.\n` +
+      `Problema a ser resolvido: ${data.problemaResolvido}.\n` +
+      `Público-alvo: ${data.publicoAlvo}.\n` +
+      `Funcionalidades essenciais: ${data.funcionalidades}.\n` +
+      `Estilo visual: ${data.estiloVisual}, fonte: ${data.fontePrincipal}.\n` +
+      `Referência visual: ${data.referenciasVisuais}.`,
+
+    restaurante: (data) => 
+      `Desenvolva um sistema de pedidos online para restaurantes chamado ${data.nomeProjeto}.\n` +
+      `Problema que deve resolver: ${data.problemaResolvido}.\n` +
+      `Público-alvo: ${data.publicoAlvo}.\n` +
+      `Funcionalidades principais: ${data.funcionalidades}.\n` +
+      `Estilo visual: ${data.estiloVisual}, usando a fonte ${data.fontePrincipal}.\n` +
+      `Referência visual: ${data.referenciasVisuais}.`,
+
+    petshop: (data) => 
+      `Crie um aplicativo de agendamento e produtos para petshops com o nome ${data.nomeProjeto}.\n` +
+      `Problema identificado: ${data.problemaResolvido}.\n` +
+      `Público-alvo: ${data.publicoAlvo}.\n` +
+      `Funcionalidades desejadas: ${data.funcionalidades}.\n` +
+      `Estilo visual amigável: ${data.estiloVisual}, fonte: ${data.fontePrincipal}.\n` +
+      `Inspiração visual: ${data.referenciasVisuais}.`
+  };
+
+  const generatePrompt = () => {
+    const builder = niches[selectedNiche] || niches.default;
+    return builder(formData);
+  };
+
+  const saveProject = () => {
+    const prompt = generatePrompt();
+    const newProject = { ...formData, prompt, niche: selectedNiche };
+    setSavedProjects([...savedProjects, newProject]);
+    alert('✅ Projeto salvo com sucesso!');
+    setFormData({
+      nomeProjeto: '',
+      problemaResolvido: '',
+      publicoAlvo: '',
+      funcionalidades: '',
+      referenciasVisuais: '',
+      estiloVisual: '',
+      fontePrincipal: '',
+    });
+    setStep(1);
+  };
+
+  const steps = [
+    { field: 'nomeProjeto', label: 'Nome do Projeto' },
+    { field: 'problemaResolvido', label: 'Problema que resolve' },
+    { field: 'publicoAlvo', label: 'Público-alvo' },
+    { field: 'funcionalidades', label: 'Funcionalidades principais' },
+    { field: 'referenciasVisuais', label: 'Referência visual' },
+    { field: 'estiloVisual', label: 'Estilo visual' },
+    { field: 'fontePrincipal', label: 'Fonte principal' },
+  ];
+
+  const filteredProjects = savedProjects.filter(p =>
+    p.nomeProjeto.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const themeStyles = {
+    backgroundColor: darkMode ? '#121212' : '#f0f0f0',
+    color: darkMode ? '#ffffff' : '#000000',
+    minHeight: '100vh',
+    padding: '2rem'
+  };
+
+  const inputStyle = {
+    backgroundColor: darkMode ? '#333' : '#fff',
+    color: darkMode ? '#fff' : '#000',
+    border: '1px solid #ccc',
+    padding: '0.5rem',
+    marginBottom: '1rem',
+    width: '100%'
+  };
+
+  if (!isLoggedIn) {
+    return (
+      <main style={themeStyles}>
+        <button onClick={toggleTheme}>🌙 Alternar Tema</button>
+        <h2>Acessar PromptForge</h2>
+        <input style={inputStyle} placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input style={inputStyle} type="password" placeholder="Senha" value={senha} onChange={(e) => setSenha(e.target.value)} />
+        <button onClick={handleLogin}>Entrar</button>
+      </main>
+    );
+  }
+
+  if (!isSubscribed && !isAdmin) {
+    return (
+      <main style={themeStyles}>
+        <button onClick={toggleTheme}>🌙 Alternar Tema</button>
+        <h2>Assine para usar o PromptForge</h2>
+        <p>R$29/mês – Acesso ilimitado a geração de prompts estratégicos</p>
+        <button onClick={handleSubscribe}>Assinar agora</button>
+      </main>
+    );
+  }
+
+  if (isAdmin) {
+    const groupedByNiche = savedProjects.reduce((acc, proj) => {
+      acc[proj.niche] = acc[proj.niche] || [];
+      acc[proj.niche].push(proj);
+      return acc;
+    }, {});
+
+    return (
+      <main style={themeStyles}>
+        <button onClick={toggleTheme}>🌙 Alternar Tema</button>
+        <h2>👑 Painel do Admin</h2>
+        <p>Total de projetos: {savedProjects.length}</p>
+        <button onClick={downloadCSV}>📦 Exportar todos em CSV</button>
+        {Object.keys(groupedByNiche).map((niche) => (
+          <div key={niche} style={{ marginBottom: '2rem' }}>
+            <h3>🔸 Nicho: {niche}</h3>
+            {groupedByNiche[niche].map((proj, i) => (
+              <div key={i} style={{ border: '1px solid #ccc', margin: '1rem 0', padding: '1rem' }}>
+                <strong>{proj.nomeProjeto}</strong>
+                <pre>{proj.prompt}</pre>
+                <button onClick={() => copyToClipboard(proj.prompt)}>Copiar Prompt</button>
+                <button onClick={() => downloadPrompt(proj)}>Baixar Prompt</button>
+              </div>
+            ))}
+          </div>
+        ))}
+      </main>
+    );
+  }
+
+  return (
+    <main style={themeStyles}>
+      <button onClick={toggleTheme}>🌙 Alternar Tema</button>
+      <h2>Etapa {step} de {steps.length}</h2>
+      <select style={inputStyle} value={selectedNiche} onChange={(e) => setSelectedNiche(e.target.value)}>
+        <option value="default">Genérico</option>
+        <option value="barbearia">Barbearia</option>
+        <option value="clinica">Clínica Estética</option>
+        <option value="restaurante">Restaurante</option>
+        <option value="petshop">Petshop</option>
+      </select>
+
+      <input
+        style={inputStyle}
+        placeholder={steps[step - 1].label}
+        value={formData[steps[step - 1].field]}
+        onChange={(e) => handleChange(steps[step - 1].field, e.target.value)}
+      />
+
+      <div style={{ marginTop: '1rem' }}>
+        <button onClick={prevStep} disabled={step === 1}>Voltar</button>
+        {step < steps.length ? (
+          <button onClick={nextStep}>Próxima</button>
+        ) : (
+          <button onClick={saveProject}>Salvar e Gerar Prompt</button>
+        )}
+      </div>
+
+      <hr style={{ margin: '2rem 0' }} />
+      <h3>Projetos Salvos</h3>
+      <input
+        style={inputStyle}
+        placeholder="Buscar projeto por nome"
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+      />
+      {filteredProjects.map((proj, i) => (
+        <div key={i} style={{ marginBottom: '1rem', border: '1px solid #ddd', padding: '1rem' }}>
+          <strong>{proj.nomeProjeto}</strong>
+          <pre>{proj.prompt}</pre>
+          <button onClick={() => copyToClipboard(proj.prompt)}>Copiar Prompt</button>
+          <button onClick={() => downloadPrompt(proj)}>Baixar Prompt</button>
+        </div>
+      ))}
+    </main>
+  );
+}
